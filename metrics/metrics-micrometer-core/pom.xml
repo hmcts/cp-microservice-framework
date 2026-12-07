@@ -6,7 +6,7 @@
     <parent>
         <groupId>uk.gov.justice.metrics</groupId>
         <artifactId>metrics</artifactId>
-        <version>25.104.9-SNAPSHOT</version>
+        <version>25.104.9-PEG-3740-SNAPSHOT</version>
     </parent>
 
     <artifactId>metrics-micrometer-core</artifactId>
@@ -32,6 +32,10 @@
         <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-otlp</artifactId>
         </dependency>
         <dependency>
             <groupId>uk.gov.justice.services</groupId>

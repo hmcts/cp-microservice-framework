@@ -4,6 +4,25 @@ on [Keep a CHANGELOG](http://keepachangelog.com/). This project adheres to
 [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- Micrometer metrics can now be exported over OTLP/HTTP to an OpenTelemetry collector, as an alternative
+  to exporting directly to Azure Monitor. New jndi values (all optional):
+    - `micrometer.metrics.exporters`: `azure` (default, unchanged behaviour) or `otlp`. `azure,otlp` is accepted
+      for local and integration testing only, as it exports every metric twice
+    - `otlp.metrics.url`: collector endpoint, e.g. `http://otel-collector:4318/v1/metrics`. Falls back to
+      `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` / `OTEL_EXPORTER_OTLP_ENDPOINT`, then `http://localhost:4318/v1/metrics`
+    - `otlp.metrics.step` (default `PT1M`), `otlp.metrics.aggregation.temporality` (default `delta`),
+      `otlp.metrics.naming` (default `snake`, giving the same metric names as the Azure Monitor registry; or `dot`),
+      `otlp.metrics.resource.attributes` and `otlp.metrics.headers` (comma separated `key=value` pairs)
+    - Resource attributes default to `service.name` (context name), `service.namespace` (`micrometer.metrics.env`)
+      and `service.instance.id` (`HOSTNAME`)
+- Push meter registries are closed on undeploy, so the last step of metrics is published
+- A push exporter that fails to start (e.g. an invalid `otlp.metrics.*` jndi value) is logged as an error and
+  skipped; the service and the other exporters keep running
+### Changed
+- The Azure Monitor meter registry is only created when the `azure` exporter is selected. The prometheus
+  registry is always added when `micrometer.metrics.enabled` is true
+
 
 ## [25.104.8] - 2026-11-30
 ### Security

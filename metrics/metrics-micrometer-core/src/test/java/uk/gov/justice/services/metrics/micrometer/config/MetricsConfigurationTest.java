@@ -4,6 +4,8 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static uk.gov.justice.services.test.utils.core.reflection.ReflectionUtil.setField;
 
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -55,6 +57,65 @@ public class MetricsConfigurationTest {
 
         setField(metricsConfiguration, "statisticTimerDelayMilliseconds", "10000");
         assertThat(metricsConfiguration.statisticTimerDelayMilliseconds(), is(10000L));
+    }
+
+    @Test
+    public void shouldDefaultToAzureExporterIfExportersNotSet() {
+
+        assertThat(metricsConfiguration.micrometerMetricsExporters(), is(Set.of("azure")));
+        assertThat(metricsConfiguration.azureExportEnabled(), is(true));
+        assertThat(metricsConfiguration.otlpExportEnabled(), is(false));
+
+        setField(metricsConfiguration, "micrometerMetricsExporters", " ");
+        assertThat(metricsConfiguration.azureExportEnabled(), is(true));
+        assertThat(metricsConfiguration.otlpExportEnabled(), is(false));
+    }
+
+    @Test
+    public void shouldOnlyEnableOtlpExporterIfOtlpConfigured() {
+
+        setField(metricsConfiguration, "micrometerMetricsExporters", "OTLP");
+
+        assertThat(metricsConfiguration.micrometerMetricsExporters(), is(Set.of("otlp")));
+        assertThat(metricsConfiguration.azureExportEnabled(), is(false));
+        assertThat(metricsConfiguration.otlpExportEnabled(), is(true));
+    }
+
+    @Test
+    public void shouldEnableBothExportersIfBothConfigured() {
+
+        setField(metricsConfiguration, "micrometerMetricsExporters", "azure, otlp");
+
+        assertThat(metricsConfiguration.azureExportEnabled(), is(true));
+        assertThat(metricsConfiguration.otlpExportEnabled(), is(true));
+    }
+
+    @Test
+    public void shouldNotEnableAnyExporterForUnknownValues() {
+
+        setField(metricsConfiguration, "micrometerMetricsExporters", "prometheus");
+
+        assertThat(metricsConfiguration.micrometerMetricsExporters(), is(Set.of("prometheus")));
+        assertThat(metricsConfiguration.azureExportEnabled(), is(false));
+        assertThat(metricsConfiguration.otlpExportEnabled(), is(false));
+    }
+
+    @Test
+    public void shouldGetOtlpConfiguration() {
+
+        setField(metricsConfiguration, "otlpMetricsUrl", "http://otel-collector:4318/v1/metrics");
+        setField(metricsConfiguration, "otlpMetricsStep", "PT1M");
+        setField(metricsConfiguration, "otlpMetricsAggregationTemporality", "delta");
+        setField(metricsConfiguration, "otlpMetricsResourceAttributes", "service.name=resulting");
+        setField(metricsConfiguration, "otlpMetricsHeaders", "x-header=value");
+        setField(metricsConfiguration, "otlpMetricsNaming", "snake");
+
+        assertThat(metricsConfiguration.otlpMetricsUrl(), is("http://otel-collector:4318/v1/metrics"));
+        assertThat(metricsConfiguration.otlpMetricsStep(), is("PT1M"));
+        assertThat(metricsConfiguration.otlpMetricsAggregationTemporality(), is("delta"));
+        assertThat(metricsConfiguration.otlpMetricsResourceAttributes(), is("service.name=resulting"));
+        assertThat(metricsConfiguration.otlpMetricsHeaders(), is("x-header=value"));
+        assertThat(metricsConfiguration.otlpMetricsNaming(), is("snake"));
     }
 
     @Test
