@@ -4,9 +4,12 @@ on [Keep a CHANGELOG](http://keepachangelog.com/). This project adheres to
 [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+
+## [25.104.9] - 2026-12-14
 ### Added
 - Micrometer metrics can now be exported over OTLP/HTTP to an OpenTelemetry collector, as an alternative
-  to exporting directly to Azure Monitor. New jndi values (all optional):
+  to exporting directly to Azure Monitor ([PEG-3740](https://hmcts.atlassian.net/browse/PEG-3740)). New jndi values
+  (all optional):
     - `micrometer.metrics.exporters`: `azure` (default, unchanged behaviour) or `otlp`. `azure,otlp` is accepted
       for local and integration testing only, as it exports every metric twice
     - `otlp.metrics.url`: collector endpoint, e.g. `http://otel-collector:4318/v1/metrics`. Falls back to
@@ -22,7 +25,8 @@ on [Keep a CHANGELOG](http://keepachangelog.com/). This project adheres to
 ### Changed
 - The Azure Monitor meter registry is only created when the `azure` exporter is selected. The prometheus
   registry is always added when `micrometer.metrics.enabled` is true
-
+- Update the parent `maven-framework-parent-pom` to 25.104.6 and framework-libraries to 25.104.8, which move to
+  `maven-parent-pom` 25.104.3, whose coveralls plugin now resolves its `jakarta.xml.bind-api` dependency (2.3.3)
 
 ## [25.104.8] - 2026-11-30
 ### Security

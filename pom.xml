@@ -7,12 +7,12 @@
     <parent>
         <groupId>uk.gov.justice</groupId>
         <artifactId>maven-framework-parent-pom</artifactId>
-        <version>25.104.5</version>
+        <version>25.104.6</version>
     </parent>
 
     <groupId>uk.gov.justice.services</groupId>
     <artifactId>microservice-framework</artifactId>
-    <version>25.104.12-PEG-3740-SNAPSHOT</version>
+    <version>25.104.9-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>Microservice Framework</name>
@@ -47,7 +47,7 @@
     
     <properties>
         <cpp.repo.name>microservice_framework</cpp.repo.name>
-        <framework-libraries.version>25.104.7</framework-libraries.version>
+        <framework-libraries.version>25.104.8</framework-libraries.version>
         <!--
             jakarta.xml.bind-api.raml.version (2.3.2) now comes from
             maven-framework-parent-pom and must NOT be re-pinned here — a local copy
