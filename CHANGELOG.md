@@ -4,6 +4,11 @@ on [Keep a CHANGELOG](http://keepachangelog.com/). This project adheres to
 [Semantic Versioning](http://semver.org/).
 
 [Unreleased]
+### Fixed
+- `EntityManagerFlushInterceptor` now clears the event listener's EntityManager after flushing it, after every
+  event. The EntityManager is request scoped, so without the clear a JMS delivery that drains the stream buffer
+  handed a later event the entities it had cached for an earlier one, and could write them back over changes another
+  delivery had made to the same stream in between ([PEG-3274](https://hmcts.atlassian.net/browse/PEG-3274))
 
 # [17.104.1] - 2026-11-02
 ### Fixed

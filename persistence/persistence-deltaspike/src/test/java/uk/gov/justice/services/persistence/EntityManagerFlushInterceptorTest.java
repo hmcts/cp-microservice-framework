@@ -6,6 +6,7 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -54,6 +55,100 @@ public class EntityManagerFlushInterceptorTest {
 
         inOrder.verify(interceptorChain).processNext(incomingInterceptorContext);
         inOrder.verify(entityManager).flush();
+    }
+
+    @Test
+    public void shouldClearTheEntityManagerAfterFlushingSoTheNextEventReadsTheViewstoreAfresh() throws Exception {
+
+        final InterceptorContext incomingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorContext outgoingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorChain interceptorChain = mock(InterceptorChain.class);
+
+        when(interceptorChain.processNext(incomingInterceptorContext)).thenReturn(outgoingInterceptorContext);
+        when(userTransaction.getStatus()).thenReturn(STATUS_ACTIVE);
+
+        entityManagerFlushInterceptor.process(incomingInterceptorContext, interceptorChain);
+
+        final InOrder inOrder = inOrder(entityManager, interceptorChain);
+
+        inOrder.verify(interceptorChain).processNext(incomingInterceptorContext);
+        inOrder.verify(entityManager).flush();
+        inOrder.verify(entityManager).clear();
+    }
+
+    @Test
+    public void shouldClearTheEntityManagerWhenTheTransactionIsNotActive() throws Exception {
+
+        final InterceptorContext incomingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorContext outgoingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorChain interceptorChain = mock(InterceptorChain.class);
+
+        when(interceptorChain.processNext(incomingInterceptorContext)).thenReturn(outgoingInterceptorContext);
+        when(userTransaction.getStatus()).thenReturn(STATUS_MARKED_ROLLBACK);
+
+        entityManagerFlushInterceptor.process(incomingInterceptorContext, interceptorChain);
+
+        verify(entityManager, never()).flush();
+        verify(entityManager).clear();
+    }
+
+    @Test
+    public void shouldClearTheEntityManagerWhenTheHandlerFails() throws Exception {
+
+        final RuntimeException runtimeException = new RuntimeException("Oops");
+
+        final InterceptorContext incomingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorChain interceptorChain = mock(InterceptorChain.class);
+
+        when(interceptorChain.processNext(incomingInterceptorContext)).thenThrow(runtimeException);
+        when(userTransaction.getStatus()).thenReturn(STATUS_ACTIVE);
+
+        assertThrows(
+                RuntimeException.class,
+                () -> entityManagerFlushInterceptor.process(incomingInterceptorContext, interceptorChain));
+
+        final InOrder inOrder = inOrder(entityManager);
+
+        inOrder.verify(entityManager).flush();
+        inOrder.verify(entityManager).clear();
+    }
+
+    @Test
+    public void shouldClearTheEntityManagerWhenTheFlushFails() throws Exception {
+
+        final RuntimeException flushFailure = new RuntimeException("Flush failed");
+
+        final InterceptorContext incomingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorContext outgoingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorChain interceptorChain = mock(InterceptorChain.class);
+
+        when(interceptorChain.processNext(incomingInterceptorContext)).thenReturn(outgoingInterceptorContext);
+        when(userTransaction.getStatus()).thenReturn(STATUS_ACTIVE);
+        doThrow(flushFailure).when(entityManager).flush();
+
+        final RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> entityManagerFlushInterceptor.process(incomingInterceptorContext, interceptorChain));
+
+        assertThat(exception, is(sameInstance(flushFailure)));
+        verify(entityManager).clear();
+    }
+
+    @Test
+    public void shouldClearTheEntityManagerWhenGettingTheStatusOfTheUserTransactionFails() throws Exception {
+
+        final InterceptorContext incomingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorContext outgoingInterceptorContext = mock(InterceptorContext.class);
+        final InterceptorChain interceptorChain = mock(InterceptorChain.class);
+
+        when(interceptorChain.processNext(incomingInterceptorContext)).thenReturn(outgoingInterceptorContext);
+        when(userTransaction.getStatus()).thenThrow(new SystemException("Ooops"));
+
+        assertThrows(
+                EntityManagerFlushException.class,
+                () -> entityManagerFlushInterceptor.process(incomingInterceptorContext, interceptorChain));
+
+        verify(entityManager).clear();
     }
 
     @Test
